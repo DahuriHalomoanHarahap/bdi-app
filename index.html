@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Deteksi Depresi (BDI) — Masukkan Nama</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <div id="card">
+      <h2>Masukkan Nama</h2>
+      <p class="instruksi">Masukkan nama untuk memulai kuesioner. Nama disimpan sementara untuk halaman berikutnya.</p>
+      <input id="nama" type="text" placeholder="Nama lengkap" />
+      <div style="margin-top:12px">
+        <button onclick="saveNameAndGo()">Mulai</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function saveNameAndGo(){
+      const name = document.getElementById('nama').value.trim();
+      if(!name){
+        alert('Silakan masukkan nama terlebih dahulu.');
+        return;
+      }
+      sessionStorage.setItem('bdi_nama', name);
+      location.href = 'kuesioner.html';
+    }
+
+    document.addEventListener('DOMContentLoaded', ()=>{
+      const prev = sessionStorage.getItem('bdi_nama');
+      if(prev) document.getElementById('nama').value = prev;
+    });
+  </script>
+</body>
+</html>

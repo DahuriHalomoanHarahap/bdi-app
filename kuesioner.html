@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kuesioner BDI — per soal</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .progress-wrap{display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px 0;gap:12px}
+    .progress-text{font-size:13px;color:#6b7280}
+    .progress-bar{flex:1;height:8px;background:#eef2ff;border-radius:999px;overflow:hidden;margin-left:12px}
+    .progress-fill{height:100%;background:linear-gradient(90deg,#7c3aed,#06b6d4);width:0%}
+    .choices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+    .nav-buttons{margin-top:14px;display:flex;gap:8px;align-items:center}
+    .btn-ghost{background:#fff;color:#0f172a;border:1px solid rgba(15,23,42,0.06);box-shadow:none}
+    .counter-note{font-size:13px;color:var(--muted);margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="card">
+      <h2>Kuesioner BDI</h2>
+      <p class="instruksi">Halo, <span id="userName"></span>. Isi tiap pertanyaan dengan jujur. Jawab setiap soal lalu klik "Selanjutnya".</p>
+
+      <div class="progress-wrap" aria-hidden="true">
+        <div class="progress-text" id="progressText">Soal 1 / 21</div>
+        <div class="progress-bar" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+      </div>
+
+      <div id="questionBox"></div>
+      <div class="counter-note" id="counterNote"></div>
+
+      <div class="nav-buttons">
+        <button id="prevBtn" class="btn-ghost" onclick="prevQuestion()" disabled>Prev</button>
+        <button id="nextBtn" onclick="nextQuestion()">Selanjutnya</button>
+        <button id="finishBtn" style="display:none" onclick="finishAndSubmit()">Lihat Hasil</button>
+        <button style="margin-left:auto;background:linear-gradient(90deg,#06b6d4,#3b82f6)" onclick="location.href='index.html'">Ganti Nama</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const name = sessionStorage.getItem('bdi_nama');
+  if(!name) return location.href = 'index.html';
+  document.getElementById('userName').textContent = name;
+  loadState();
+  renderQuestion(currentIndex);
+});
+
+const QUESTIONS = [
+  { text: 'Kesedihan', options: ['Saya tidak merasa sedih','Saya sering kali merasa sedih','Saya merasa sedih sepanjang waktu','Sangat sedih sampai tidak tertahankan']},
+  { text: 'Pesimis', options: ['Saya tidak meragukan masa depan saya','Agak meragukan masa depan','Merasa segala sesuatu tidak berjalan baik','Masa depan tidak ada harapan']},
+  { text: 'Kegagalan masa lalu', options: ['Saya tidak merasa gagal','Pernah gagal lebih dari seharusnya','Banyak kegagalan di masa lalu','Merasa betul-betul gagal']},
+  { text: 'Kehilangan gairah', options: ['Masih mendapatkan kesenangan','Tidak menikmati seperti biasanya','Sangat sedikit kesenangan','Tidak mendapatkan kesenangan sama sekali']},
+  { text: 'Perasaan bersalah', options: ['Tidak merasa bersalah','Merasa bersalah untuk beberapa hal','Sering merasa bersalah','Merasa bersalah setiap saat']},
+  { text: 'Perasaan dihukum', options: ['Tidak merasa dihukum','Mungkin akan dihukum','Yakin akan dihukum','Sedang dihukum']},
+  { text: 'Tidak menyukai diri sendiri', options: ['Tidak kecewa pada diri sendiri','Kehilangan kepercayaan diri','Merasa kecewa pada diri sendiri','Membenci diri sendiri']},
+  { text: 'Mengkritik diri sendiri', options: ['Tidak lebih mengkritik dari biasanya','Mengkritik lebih dari biasanya','Mengkritik atas semua kesalahan','Menyalahkan diri untuk semua hal buruk']},
+  { text: 'Pikiran/keinginan bunuh diri', options: ['Tidak berpikir bunuh diri','Berpikir tapi tidak akan melakukannya','Ingin bunuh diri','Akan bunuh diri jika ada kesempatan']},
+  { text: 'Menangis', options: ['Tidak menangis seperti biasanya','Lebih sering menangis','Menangis untuk hal kecil','Ingin menangis tapi tidak bisa']},
+  { text: 'Gelisah', options: ['Tidak lebih gelisah dari biasanya','Lebih mudah gelisah','Sangat gelisah sulit berdiam','Selalu gelisah harus bergerak']},
+  { text: 'Kehilangan minat', options: ['Tidak kehilangan minat','Kurang berminat','Kehilangan hampir seluruh minat','Tidak berminat sama sekali']},
+  { text: 'Sulit mengambil keputusan', options: ['Bisa mengambil keputusan seperti biasa','Agak sulit','Lebih banyak kesulitan','Sangat sulit setiap kali mengambil keputusan']},
+  { text: 'Merasa tidak layak', options: ['Merasa layak','Kurang layak dibanding biasanya','Lebih tidak layak dibanding orang lain','Sama sekali tidak layak']},
+  { text: 'Kehilangan tenaga (semangat)', options: ['Tenaga seperti biasanya','Tenaga sedikit berkurang','Tidak cukup tenaga untuk banyak hal','Terlalu lelah untuk hampir semua hal']},
+  { text: 'Perubahan pola tidur', options: ['Tidak ada perubahan','Tidur lebih atau kurang dari biasanya','Sangat berubah (terlalu lama/terlalu sedikit)','Tidur hampir sepanjang hari / bangun sangat pagi']},
+  { text: 'Mudah marah', options: ['Tidak lebih mudah marah','Lebih mudah marah','Jauh lebih mudah marah','Mudah marah sepanjang waktu']},
+  { text: 'Perubahan selera makan', options: ['Tidak berubah','Selera makan kurang/lebih dari biasanya','Sangat berubah (sangat kurang/lebih)','Tidak punya selera / ingin makan terus']},
+  { text: 'Sulit berkonsentrasi', options: ['Konsentrasi seperti biasanya','Kurang mampu berkonsentrasi','Sangat sulit berkonsentrasi','Tidak mampu berkonsentrasi sama sekali']},
+  { text: 'Capek atau kelelahan', options: ['Tidak lebih capek dari biasanya','Lebih mudah capek','Capek untuk melakukan banyak hal','Terlalu capek untuk hampir semua hal']},
+  { text: 'Kehilangan gairah seksual', options: ['Tidak ada perubahan','Gairah berkurang','Sangat kurang berminat','Gairah hilang sama sekali']}
+];
+
+let currentIndex = 0;
+let answers = {};
+
+function loadState(){
+  const prev = JSON.parse(sessionStorage.getItem('bdi_answers') || 'null');
+  if(prev) answers = prev;
+  const idx = Number(sessionStorage.getItem('bdi_q_index') || 0);
+  if(Number.isInteger(idx) && idx >= 0 && idx < QUESTIONS.length) currentIndex = idx;
+}
+
+function saveState(){
+  sessionStorage.setItem('bdi_answers', JSON.stringify(answers));
+  sessionStorage.setItem('bdi_q_index', String(currentIndex));
+}
+
+function renderQuestion(i){
+  const q = QUESTIONS[i];
+  const box = document.getElementById('questionBox');
+  box.innerHTML = '';
+  const title = document.createElement('div');
+  title.innerHTML = `<p style="margin:0 0 6px 0;font-weight:700">Soal ${i+1}. ${q.text}</p>`;
+  box.appendChild(title);
+
+  const choices = document.createElement('div');
+  choices.className = 'choices';
+  q.options.forEach((opt, idx) => {
+    const val = String(idx);
+    const id = `q${i+1}_opt${idx}`;
+    const label = document.createElement('label');
+    label.style.display = 'flex';
+    label.style.alignItems = 'center';
+    label.style.gap = '10px';
+    label.style.cursor = 'pointer';
+    label.innerHTML = `<input id="${id}" type="radio" name="q${i+1}" value="${val}" ${answers['q'+(i+1)]===val ? 'checked' : ''}> <span style="color:var(--muted)">${opt}</span>`;
+    label.querySelector('input').addEventListener('change', (e) => {
+      answers['q'+(i+1)] = e.target.value;
+      saveState();
+      updateCounterNote();
+    });
+    choices.appendChild(label);
+  });
+  box.appendChild(choices);
+
+  document.getElementById('progressText').textContent = `Soal ${i+1} / ${QUESTIONS.length}`;
+  const pct = Math.round(((i) / (QUESTIONS.length - 1)) * 100);
+  document.getElementById('progressFill').style.width = `${pct}%`;
+
+  document.getElementById('prevBtn').disabled = i === 0;
+  const nextBtn = document.getElementById('nextBtn');
+  const finishBtn = document.getElementById('finishBtn');
+  if(i === QUESTIONS.length - 1){
+    nextBtn.style.display = 'none';
+    finishBtn.style.display = 'inline-block';
+  } else {
+    nextBtn.style.display = 'inline-block';
+    finishBtn.style.display = 'none';
+  }
+
+  updateCounterNote();
+}
+
+function updateCounterNote(){
+  const key = 'q' + (currentIndex + 1);
+  const note = document.getElementById('counterNote');
+  note.textContent = answers[key] !== undefined ? 'Jawaban tersimpan. Anda bisa lanjut atau kembali untuk mengubah jawaban.' : 'Belum menjawab soal ini.';
+}
+
+function nextQuestion(){
+  const key = 'q' + (currentIndex + 1);
+  if(answers[key] === undefined){
+    alert('Silakan pilih jawaban untuk soal ini terlebih dahulu.');
+    const firstRadio = document.querySelector(`#questionBox input[type="radio"]`);
+    if(firstRadio) firstRadio.scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  if(currentIndex < QUESTIONS.length - 1){
+    currentIndex++;
+    saveState();
+    renderQuestion(currentIndex);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function prevQuestion(){
+  if(currentIndex > 0){
+    currentIndex--;
+    saveState();
+    renderQuestion(currentIndex);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function finishAndSubmit(){
+  const lastKey = 'q' + (QUESTIONS.length);
+  if(answers[lastKey] === undefined){
+    alert('Silakan pilih jawaban untuk soal terakhir terlebih dahulu.');
+    return;
+  }
+
+  let skor = 0;
+  for(let i=1;i<=QUESTIONS.length;i++){
+    const v = parseInt(answers['q'+i], 10);
+    skor += (Number.isFinite(v) ? v : 0);
+  }
+
+  sessionStorage.setItem('bdi_answers', JSON.stringify(answers));
+  sessionStorage.setItem('bdi_skor', String(skor));
+
+  let kategori = '';
+  if(skor <= 13) kategori = 'Tidak Depresi (Skor rendah)';
+  else if(skor <= 19) kategori = 'Depresi Ringan';
+  else if(skor <= 28) kategori = 'Depresi Sedang';
+  else kategori = 'Depresi Berat';
+  sessionStorage.setItem('bdi_kategori', kategori);
+
+  sessionStorage.removeItem('bdi_q_index');
+  location.href = 'hasil.html';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hasil BDI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <div id="card">
+      <h2>Hasil</h2>
+      <p id="hasilNama"></p>
+      <p id="hasilSkor"></p>
+      <div id="kategoriBadge" class="badge"></div>
+
+      <div class="result-actions">
+        <div class="primary-actions">
+          <button class="btn-download" onclick="downloadHasil()">Download Hasil</button>
+          <button class="btn-retake" onclick="retake()">Isi Ulang</button>
+        </div>
+
+        <div class="secondary-actions">
+          <button class="btn-ghost" onclick="goToKuesioner()">Kembali ke Kuesioner</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', ()=>{
+      const name = sessionStorage.getItem('bdi_nama');
+      const skor = sessionStorage.getItem('bdi_skor');
+      const kategori = sessionStorage.getItem('bdi_kategori');
+      if(!name || skor === null || !kategori) return location.href = 'index.html';
+      document.getElementById('hasilNama').textContent = 'Nama: ' + name;
+      document.getElementById('hasilSkor').textContent = 'Skor: ' + skor;
+      const badge = document.getElementById('kategoriBadge');
+      // pilih warna simple berdasarkan kategori
+      let cls = 'success';
+      if(kategori.includes('Ringan')) cls = 'warning';
+      else if(kategori.includes('Sedang')) cls = 'danger';
+      else if(kategori.includes('Berat')) cls = 'critical';
+      badge.className = 'badge ' + cls;
+      badge.textContent = kategori;
+    });
+
+    function downloadHasil(){
+      const name = sessionStorage.getItem('bdi_nama') || 'Anonim';
+      const skor = sessionStorage.getItem('bdi_skor') || '';
+      const kategori = sessionStorage.getItem('bdi_kategori') || '';
+      const content = `Hasil Kuesioner BDI\nNama: ${name}\nSkor: ${skor}\nKategori: ${kategori}\n\n(Alat skrining — bukan pengganti diagnosis profesional.)`;
+      const blob = new Blob([content], {type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = name.replace(/[^a-z0-9_\-\.]/gi,'_').replace(/_+/g,'_') || 'anon';
+      a.download = `hasil_bdi_${safeName}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function retake(){
+      // hapus jawaban & skor, kembali ke index
+      sessionStorage.removeItem('bdi_skor');
+      sessionStorage.removeItem('bdi_kategori');
+      sessionStorage.removeItem('bdi_answers');
+      sessionStorage.removeItem('bdi_nama');
+      location.href = 'index.html';
+    }
+
+    function goToKuesioner(){
+      // jika ingin mengoreksi jawaban
+      location.href = 'kuesioner.html';
+    }
+  </script>
+</body>
+</html>
